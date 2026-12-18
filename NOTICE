@@ -1,0 +1,12 @@
+Required Notice: Copyright 2026 Roberto Vallado (https://github.com/RobertoVallado)
+
+The code, design and documentation in this repository are licensed under the
+PolyForm Noncommercial License 1.0.0 (see LICENSE.md): free for personal,
+educational, research and other noncommercial use; commercial use is not
+permitted.
+
+Exception: the verb data in data/dataset/ is derived from third-party data and
+keeps its own licences:
+- Lefff (Benoît Sagot, Inria): LGPL-LR
+- french-verbs-transitive (Ludan Stoecklé, RosaeNLG), based on Wikipedia/
+  Wiktionary content: CC BY-SA 3.0
