@@ -1,0 +1,40 @@
+# Secrets: real values live in an env file outside the repo, never here
+.env
+.env.*
+!.env.example
+
+# Private working material (kept outside the public repo)
+docs/
+design/
+data/dataset/*.csv
+
+# Dependencies and build output
+node_modules/
+.svelte-kit/
+build/
+dist/
+.output/
+vite.config.*.timestamp-*
+
+# Test and perf artefacts
+coverage/
+*.report.html
+*.report.json
+lighthouse-*.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editors and OS
+.vscode/
+.idea/
+.obsidian/
+*.swp
+.DS_Store
+Thumbs.db
