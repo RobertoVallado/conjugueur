@@ -106,7 +106,14 @@
 		aria-activedescendant={open ? `q-r${active}` : undefined}
 		class="h-11 min-w-0 flex-1 rounded-[10px] border border-night-line bg-night-2 px-4 text-white placeholder:text-[#8b91a0]"
 	/>
-	<button type="submit" class="h-11 rounded-[10px] bg-white px-5 font-semibold text-night">Conjuguer</button>
+	<button
+		type="submit"
+		aria-label="Afficher la conjugaison"
+		title="Afficher la conjugaison"
+		class="inline-flex size-11 shrink-0 items-center justify-center rounded-[10px] bg-white text-night"
+	>
+		<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg>
+	</button>
 	{#if open}
 		<ul
 			id="q-results"

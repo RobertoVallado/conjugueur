@@ -26,7 +26,7 @@
 />
 
 <section class="flex flex-col gap-3">
-	<p class="eyebrow">Conjugaison française</p>
+	<p class="eyebrow"><b class="font-bold text-ink">Conjugaison</b> française</p>
 	<h1 class="m-0 font-display text-6xl leading-none tracking-[-0.03em]">
 		Conjuguez
 		<!-- Own line on phones, so the heading never re-wraps while it types. -->
