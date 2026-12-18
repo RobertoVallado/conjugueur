@@ -1,0 +1,60 @@
+// Headless check of the production build: search, reverse lookup, navigation,
+// and that nothing after the first load touches the network.
+// Usage: npm run preview (in one shell), then: npm run smoke
+import puppeteer from 'puppeteer-core';
+
+const base = process.argv[2] ?? 'http://localhost:4173';
+const browser = await puppeteer.launch({
+	executablePath: process.env.CHROME ?? '/usr/bin/google-chrome',
+	args: ['--headless=new', '--no-sandbox']
+});
+const results = [];
+const check = (name, ok, detail = '') => results.push({ check: name, ok: ok ? 'yes' : 'NO', detail });
+try {
+	const page = await browser.newPage();
+	const requests = [];
+	page.on('request', (r) => requests.push(r.url().replace(base, '')));
+	await page.goto(base + '/verbe/lire', { waitUntil: 'networkidle0' });
+
+	// The worker answers once the dataset is parsed and indexed.
+	// Type a query and wait until the top result starts with what we expect (or time out).
+	// The previous list stays visible until the new answer arrives, so wait for the change.
+	const type = async (q, want) => {
+		await page.$eval('#q', (el) => (el.value = ''));
+		await page.focus('#q');
+		await page.keyboard.type(q);
+		await page
+			.waitForFunction((w) => document.querySelector('#q-results li')?.innerText.replace(/\s+/g, ' ').startsWith(w), { timeout: 3000 }, want)
+			.catch(() => {});
+		return page.$eval('#q-results li', (li) => li.innerText.replace(/\s+/g, ' ')).catch(() => '(no results)');
+	};
+	await new Promise((r) => setTimeout(r, 1500)); // let the form index finish
+	const after = requests.length;
+
+	for (const [q, want] of [['manjer', 'manger'], ['irions', 'aller irions'], ['lûmes', 'lire lûmes'], ['etre', 'être']]) {
+		const top = await type(q, want);
+		check(`search "${q}"`, top.startsWith(want), top);
+	}
+
+	// Navigate via search + Enter, timing until the new verb is painted.
+	for (const v of ['finir', 'prendre', 'aller']) {
+		await page.$eval('#q', (el) => (el.value = ''));
+		await page.focus('#q');
+		await page.keyboard.type(v);
+		await page.waitForFunction((v) => document.querySelector('#q-results li span')?.textContent === v, {}, v);
+		const t = await page.evaluate(() => performance.now());
+		await page.keyboard.press('Enter');
+		await page.waitForFunction((v) => document.querySelector('h1')?.textContent.trim().endsWith(v), {}, v);
+		const ms = await page.evaluate((t) => new Promise((r) => requestAnimationFrame(() => r(performance.now() - t))), t);
+		check(`open ${v}`, true, `${ms.toFixed(1)} ms to paint`);
+	}
+
+	const late = requests.slice(after).filter((u) => !u.startsWith('/_app/immutable/') && u !== '/_app/version.json');
+	check('no data requests after first load', late.length === 0, late.join(' ') || 'none');
+	const workerUsed = requests.some((u) => u.includes('dataset.worker'));
+	check('dataset parsed in a Web Worker', workerUsed);
+} finally {
+	await browser.close();
+}
+console.table(results);
+process.exit(results.every((r) => r.ok === 'yes') ? 0 : 1);

@@ -1,0 +1,51 @@
+@import 'tailwindcss';
+
+/* Palette and type */
+@theme {
+	--font-sans: 'Inter Variable', system-ui, sans-serif;
+	--font-display: 'Space Grotesk Variable', 'Inter Variable', sans-serif;
+	--color-paper: #f6f6f3;
+	--color-ink: #16181d;
+	--color-ink-soft: #4a4f58; /* lead paragraphs, notes */
+	--color-slate: #475569; /* "Infinitif & participes" */
+	--color-night: #14171f;
+	--color-night-2: #1f2430;
+	--color-night-line: #343a48; /* borders on the dark header and footer */
+	--color-night-text: #a7adb9; /* secondary text on dark */
+	--color-muted: #5c616b;
+	--color-line: #e2e2dc;
+	--color-accent: #2b4cc2;
+	--color-accent-soft: #8fa6ff;
+	--color-kofi: #f06f52; /* Ko-fi orange, as on the other sites */
+}
+
+/* Small caps label above a page title. */
+@utility eyebrow {
+	margin: 0;
+	font-size: 13px;
+	font-weight: 600;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--color-muted);
+}
+
+/* Responsive grid of cards (tense tables, participles). */
+@utility card-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 0.875rem;
+}
+
+/* In the base layer, so utility classes (text-white on the logo and footer) win,
+   like the design's inline styles do. Unlayered rules would override them. */
+@layer base {
+	a {
+		color: var(--color-accent);
+	}
+	a:hover {
+		color: #1c3592;
+	}
+	button {
+		cursor: pointer;
+	}
+}

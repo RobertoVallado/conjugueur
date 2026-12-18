@@ -1,0 +1,89 @@
+# Performance budgets
+
+Speed is the product. Every change is checked against these numbers.
+
+## How to measure
+
+```bash
+npm test          # correctness: lossless dataset encoding, search, conjugation
+npm run bench     # engine timings, fails if a budget is exceeded (desktop CPU)
+npm run build     # needs the PG* variables loaded (reads Postgres once)
+npm run preview   # production build on :4173, no database needed
+npm run perf      # Lighthouse, mobile preset (4× CPU slowdown, slow 4G), in a second shell
+npm run smoke     # headless: search, reverse lookup, navigation, no data requests after load
+```
+
+## Budgets
+
+| Measure | Desktop | Mobile (Lighthouse) |
+|---|---|---|
+| Search, per keystroke (engine) | ≤ 4 ms (`npm run bench`) | results within one frame |
+| Decode + conjugate a new verb | ≤ 1 ms | — |
+| Verb → verb navigation, to paint | ≤ 16 ms | ≤ 50 ms |
+| Total Blocking Time | — | **≤ 50 ms** |
+| Largest Contentful Paint | — | ≤ 1.0 s |
+| Cumulative Layout Shift | — | 0 |
+| JS / dataset / fonts (compressed) | ≤ 47 KB / ≤ 75 KB / ≤ 45 KB | dataset measured at 70 KB gzipped (2026-12-18) |
+
+## History
+
+### 2026-12-18: phase 1 complete, faster form index
+
+The index build parses each form by hand, normalizes only the suffix (stem + suffix, folding is per
+character) and stores a single number for forms with one verb: **586 → 291 ms** on desktop. A test checks
+that every form of all 7,826 verbs is found under its normalized spelling.
+
+Lighthouse, mobile, three consecutive runs:
+
+| Page | Score | FCP | LCP | TBT | CLS | Bytes |
+|---|---|---|---|---|---|---|
+| `/` | **100** | 0.8 s | 0.8 s | **0–10 ms** | 0.018 | 199 KiB |
+| `/verbe/lire` | **100** | 0.8 s | 0.8 s | **10 ms** | 0.002 | 204 KiB |
+| `/verbe/aller?…temps=composes` | **100** | 0.8 s | 0.8 s | **0 ms** | 0.002 | 204 KiB |
+
+**TBT budget met.** Correction to the entry below: the remaining 0.3–0.8 s was not hydration or fonts. On a
+throttled CPU, the worker's slower index build competed with the page's own tasks and stretched them;
+halving the build removed it. Still open: CLS 0.018 on `/` (budget 0, phase 4 fonts) and navigation
+timing (phase 2).
+
+### 2026-12-18: phase 1, dataset in a Web Worker
+
+`lib/dataset.worker.ts` fetches, parses and indexes the dataset off the main thread (worker: 2.5 KB gzipped).
+The page talks to it through `lib/dataset.ts`; the engine is `lib/dataset-core.ts`.
+
+Lighthouse, mobile (two runs vary by ±200 ms on TBT):
+
+| Page | Score | FCP | LCP | TBT | CLS | Bytes |
+|---|---|---|---|---|---|---|
+| `/` | 81 | 0.9 s | 0.9 s | 400–790 ms | 0.018 | 199 KiB |
+| `/verbe/lire` | 87 | 0.8 s | 0.8 s | 310–500 ms | 0.002 | 204 KiB |
+| `/verbe/aller?…temps=composes` | 90 | 0.8 s | 0.8 s | 430 ms | 0.002 | 204 KiB |
+
+**TBT ↓ ~90 % (≈ 5 s → 0.3–0.8 s).** No long task comes from the dataset any more. What remains is
+the HTML document's style and layout (~270 ms simulated, also on the small home page, likely
+font swaps re-laying out the page) and Svelte hydration (~110–280 ms). Both are phase 2 / phase 4
+work; the 50 ms budget is **not met yet**.
+
+`npm run smoke`: all checks pass, no data requests after the first load. Its navigation timings
+(47–85 ms) are headless software rendering and are not comparable to the earlier real-Chrome 25–40 ms.
+
+### 2026-12-18: baseline (before phase 1)
+
+Engine (`npm run bench`, desktop, median):
+
+| Step | ms |
+|---|---|
+| parse dataset | 16.7 |
+| parse + form index | 586 |
+| search ("a", "al", "aller", "irions", "apeller", "manjer", "zzzzzz") | 0.3–1.5 |
+| decode + conjugate a new verb | 0.03 |
+
+Lighthouse, mobile:
+
+| Page | Score | FCP | LCP | TBT | CLS | Bytes |
+|---|---|---|---|---|---|---|
+| `/` | 70 | 0.9 s | 0.9 s | **4,910 ms** | 0.015 | 201 KiB |
+| `/verbe/lire` | 70 | 0.8 s | 0.8 s | **4,990 ms** | 0.002 | 205 KiB |
+| `/verbe/aller?…temps=composes` | 84 | 0.8 s | 0.8 s | 650 ms | 0.002 | 205 KiB |
+
+The blocking time is the dataset parse and form index build running on the main thread right after load. Phase 1 moves them to a Web Worker.

@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest';
+import { decodeForms, norm, parseLine, soundKey, toDoc } from '../src/lib/data';
+import { Dataset } from '../src/lib/dataset-core';
+import { conjugate, hasPassive, isImpersonal, nominalForms } from '../src/lib/conjugate';
+import { datasetText, docs } from './fixture';
+
+describe('dataset encoding', () => {
+	it('round-trips every verb exactly', () => {
+		const decoded = datasetText.split('\n').map((l) => toDoc(parseLine(l)));
+		expect(decoded).toHaveLength(docs.length);
+		const bad = docs.filter((d, i) => {
+			const { source: _s, ...a } = decoded[i];
+			const { source: _t, ...b } = d;
+			return JSON.stringify(sortKeys(a)) !== JSON.stringify(sortKeys(b));
+		});
+		expect(bad.map((d) => d.infinitive)).toEqual([]);
+	});
+});
+
+describe('normalisation', () => {
+	it('folds accents and ligatures like ext.f_norm', () => {
+		expect(norm('Être')).toBe('etre');
+		expect(norm('œuvrer')).toBe('oeuvrer');
+		expect(norm('s’appeler')).toBe("s'appeler");
+	});
+	it('maps learner misspellings to the same sound key', () => {
+		expect(soundKey(norm('apeller'))).toBe(soundKey(norm('appeler')));
+		expect(soundKey(norm('manjer'))).toBe(soundKey(norm('manger')));
+		expect(soundKey(norm('aquerir'))).toBe(soundKey(norm('acquérir')));
+	});
+});
+
+describe('search', () => {
+	const ds = new Dataset(datasetText);
+	const top = (q: string) => ds.search(q).map((h) => h.infinitive + (h.match ? `(${h.match})` : ''));
+
+	it('finds infinitives by prefix, accent-insensitive', async () => {
+		expect(top('etre')[0]).toBe('être');
+		expect(top('al')[0]).toBe('aller');
+	});
+	it('reverse-looks-up conjugated forms', async () => {
+		await ds.buildFormIndex();
+		expect(top('irions')[0]).toBe('aller(irions)');
+		expect(top('lûmes')[0]).toBe('lire(lûmes)');
+	});
+	it('indexes every form of every verb under its normalized spelling', async () => {
+		await ds.buildFormIndex();
+		const missing: string[] = [];
+		for (const v of ds.verbs)
+			for (const f of decodeForms(v))
+				if (f && !ds.verbsWithForm(f)!.includes(v.infinitive)) missing.push(`${v.infinitive}:${f}`);
+		expect(missing.slice(0, 10)).toEqual([]);
+	}, 60_000);
+	it('fixes typical typos', () => {
+		expect(top('apeller')[0]).toBe('appeler');
+		expect(top('manjer')[0]).toBe('manger');
+		expect(top('aquerir')[0]).toBe('acquérir');
+	});
+});
+
+describe('conjugation engine', () => {
+	const ds = new Dataset(datasetText);
+	const aux = ds.aux();
+	const forms = (inf: string, voice: 'active' | 'passive', set: 'simple' | 'compose') =>
+		conjugate(ds.doc(inf)!, aux, voice, set)[0].tenses[0].rows.map((r) => `${r.p} ${r.f}`);
+
+	it('builds compound tenses with avoir and être', () => {
+		expect(forms('lire', 'active', 'compose')[0]).toBe('j’ ai lu');
+		expect(forms('aller', 'active', 'compose')[3]).toBe('nous sommes allé(e)s');
+	});
+	it('builds the passive voice', () => {
+		expect(forms('lire', 'passive', 'simple')[0]).toBe('je suis lu(e)');
+		expect(forms('lire', 'passive', 'compose')[5]).toBe('ils (elles) ont été lu(e)s');
+	});
+});
+
+describe('defective verbs', () => {
+	const ds = new Dataset(datasetText);
+	const aux = ds.aux();
+	const names = (inf: string, set: 'simple' | 'compose') =>
+		conjugate(ds.doc(inf)!, aux, 'active', set).flatMap((m) => m.tenses.map((t) => `${m.id}.${t.name}`));
+
+	it('hides tenses with no forms', () => {
+		expect(names('accroire', 'simple')).toEqual([]);
+		expect(names('absoudre', 'simple')).not.toContain('indicatif.Passé simple');
+		expect(names('absoudre', 'compose')).toContain('indicatif.Passé antérieur');
+	});
+});
+
+describe('pronouns, persons and verb facts', () => {
+	const ds = new Dataset(datasetText);
+	const aux = ds.aux();
+	const mood = (inf: string, id: string) =>
+		conjugate(ds.doc(inf)!, aux, 'active', 'simple').find((m) => m.id === id)!.tenses[0].rows;
+
+	it('elides je before a vowel or a silent h, not before an h aspiré', () => {
+		expect(mood('aimer', 'indicatif')[0].p).toBe('j’');
+		expect(mood('habiter', 'indicatif')[0].p).toBe('j’');
+		expect(mood('hurler', 'indicatif')[0].p).toBe('je');
+	});
+	it('gives the imperative only tu, nous and vous', () => {
+		expect(mood('finir', 'imperatif').map((r) => `${r.p} ${r.f}`)).toEqual(['(tu) finis', '(nous) finissons', '(vous) finissez']);
+	});
+	it('detects impersonal verbs and the passive', () => {
+		expect(isImpersonal(ds.doc('falloir')!)).toBe(true);
+		expect(isImpersonal(ds.doc('lire')!)).toBe(false);
+		expect(hasPassive(ds.doc('lire')!)).toBe(true);
+		expect(hasPassive(ds.doc('aller')!)).toBe(false);
+	});
+	it('builds the infinitive and participle cards', () => {
+		const card = (inf: string, voice: 'active' | 'passive', set: 'simple' | 'compose') =>
+			Object.fromEntries(nominalForms(ds.doc(inf)!, voice, set).map((r) => [r.p, r.f]));
+		expect(card('lire', 'active', 'simple')['Gérondif présent']).toBe('en lisant');
+		expect(card('aller', 'active', 'compose')['Infinitif passé']).toBe('être allé(e)');
+		expect(card('lire', 'passive', 'compose')['Infinitif passé']).toBe('avoir été lu(e)');
+	});
+});
+
+function sortKeys(v: unknown): unknown {
+	if (Array.isArray(v)) return v.map(sortKeys);
+	if (v && typeof v === 'object')
+		return Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sortKeys(x)]));
+	return v;
+}
