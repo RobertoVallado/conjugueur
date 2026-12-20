@@ -17,6 +17,15 @@
 	--color-accent: #2b4cc2;
 	--color-accent-soft: #8fa6ff;
 	--color-kofi: #f06f52; /* Ko-fi orange, as on the other sites */
+	/* The Ko-fi cup's pop and wiggle, as on Pensez Espagnol. */
+	--animate-kofi-wiggle: kofi-wiggle 3s infinite;
+	@keyframes kofi-wiggle {
+		0%, 60%, 100% { transform: rotate(0) scale(1); }
+		75% { transform: scale(1.12); }
+		80% { transform: scale(1.1); }
+		84%, 92% { transform: rotate(-10deg) scale(1.1); }
+		88%, 96% { transform: rotate(10deg) scale(1.1); }
+	}
 }
 
 /* Small caps label above a page title. */

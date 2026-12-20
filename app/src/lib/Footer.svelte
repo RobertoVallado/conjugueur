@@ -48,7 +48,7 @@
 					rel="noopener"
 					class="inline-flex h-11 items-center gap-2 rounded-[10px] bg-kofi px-[18px] font-semibold text-white no-underline hover:brightness-95"
 				>
-					<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9zM16 11h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2" /></svg>Soutenir le projet</a
+					<svg class="motion-safe:animate-kofi-wiggle" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9zM16 11h2a2 2 0 0 1 0 4h-2M8 3v2M12 3v2" /></svg>Soutenir le projet</a
 				>
 			</nav>
 		</div>
