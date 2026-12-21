@@ -3,7 +3,7 @@ import { GROUP_IDS } from '#lib/groups.js';
 import { absolute } from '#lib/site.js';
 import type { RequestHandler } from './$types';
 
-// Every page, for search engines: home, the 3 groups, 7,826 verbs. Well under the 50,000 limit.
+// Every page, for search engines: home, the 3 groups and every verb. Well under the 50,000 limit.
 export const prerender = true;
 
 export const GET: RequestHandler = async () => {

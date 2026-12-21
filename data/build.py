@@ -16,13 +16,25 @@ os.makedirs(out, exist_ok=True)
 raw = json.load(open(src, encoding="utf-8"))
 transitive = set(json.load(open(transitive_path, encoding="utf-8")))
 
-# From french-verbs 5.4.0 (always conjugated with être)
-ETRE = {"aller", "apparaître", "arriver", "débeller", "décéder", "devenir", "échoir", "entrer",
+# From french-verbs 5.4.0 (always conjugated with être), plus advenir and éclore
+ETRE = {"advenir", "aller", "apparaître", "arriver", "décéder", "devenir", "échoir", "éclore", "entrer",
         "intervenir", "mourir", "naitre", "naître", "partir", "parvenir", "provenir", "redevenir",
         "repartir", "rester", "resurvenir", "retomber", "revenir", "survenir", "tomber", "venir"}
 # Take être when intransitive, avoir when they have a direct object
 BOTH = {"monter", "remonter", "descendre", "redescendre", "sortir", "ressortir", "rentrer",
         "retourner", "passer", "repasser"}
+
+# Not verbs: Lefff tags these presentatives and stray tokens as verbs
+JUNK = {"uw", "uwSe", "voici", "voilà", "revoici", "revoilà"}
+# Transitive verbs missing from the transitive list
+TRANSITIVE = {"lire", "offrir"}
+# Lefff merges two homonyms into one entry and mixes their conjugations. Keep the
+# common meaning, conjugated like a model verb: verb -> (model, model stem, stem)
+FROM_MODEL = {
+    "ressortir": ("sortir", "s", "ress"),     # go out again (not "ressortir à", 2nd group)
+    "saillir": ("cueillir", "cueill", "saill"),  # stick out (not "gush", 2nd group)
+}
+INTRANSITIVE = {"saillir"}  # the kept meaning takes no object
 
 # Lefff code -> (mood, tense)
 TENSES = {
@@ -37,15 +49,27 @@ def group_of(inf, g):
         return 3
     if inf.endswith("er"):
         return 1
-    if inf.endswith("ir") and g and g.endswith("issant"):
+    if inf.endswith(("ir", "ïr")) and g and g.endswith(("issant", "ïssant")):  # haïr, amuïr
         return 2
     return 3
 
 def nz(x):
     return None if x in (None, "NA", "") else x
 
+def from_model(model, old, new):
+    """Every form of the model verb with its stem swapped (sortir -> ressortir)."""
+    def swap(x):
+        if x in (None, "NA", ""):
+            return x
+        assert x.startswith(old), (model, x)
+        return new + x[len(old):]
+    return {code: [swap(x) for x in forms] for code, forms in raw[model].items()}
+
+for inf, model in FROM_MODEL.items():
+    raw[inf] = from_model(*model)
+
 records, issues = [], []
-for inf in sorted(raw):
+for inf in sorted(raw.keys() - JUNK):
     v = raw[inf]
     g = nz((v.get("G") or [None])[0])
     k = v.get("K") or []
@@ -53,7 +77,7 @@ for inf in sorted(raw):
         "infinitive": inf,
         "group": group_of(inf, g),
         "auxiliary": "être" if inf in ETRE else "avoir/être" if inf in BOTH else "avoir",
-        "transitive": inf in transitive,
+        "transitive": (inf in transitive or inf in TRANSITIVE) and inf not in INTRANSITIVE,
         "participles": {
             "present": g,
             "past": dict(zip(["ms", "mp", "fs", "fp"], [nz(x) for x in (k + [None] * 4)[:4]])),

@@ -76,5 +76,5 @@
 </section>
 
 <p class="text-sm text-muted">
-	{thousands(data.stats.verbs)} verbes — source : Lefff 3.4.0 (données brutes, avant nettoyage).
+	{thousands(data.stats.verbs)} verbes — source : Lefff 3.4.0, corrigé.
 </p>

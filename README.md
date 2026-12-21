@@ -6,7 +6,7 @@ A fast French verb conjugator for students learning French in Quebec. Type an in
 
 ## How it works
 
-- **Data:** 7,826 verbs from the Lefff lexicon, built by `data/build.py` into `data/dataset/`.
+- **Data:** 7,820 verbs from the Lefff lexicon, corrected and built by `data/build.py` into `data/dataset/`.
 - **Build:** reads a self-hosted PostgreSQL once and prerenders every page. The database is never exposed.
 - **Browser:** the whole dataset (~70 KB gzipped) runs in a Web Worker, so search and conjugation make no server calls. A service worker keeps the site for return visits and offline use.
 - **Hosting:** static files on GitHub Pages.

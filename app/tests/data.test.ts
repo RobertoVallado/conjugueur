@@ -147,3 +147,27 @@ function sortKeys(v: unknown): unknown {
 		return Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, x]) => [k, sortKeys(x)]));
 	return v;
 }
+
+describe('dataset corrections (data/build.py)', () => {
+	const doc = (inf: string) => docs.find((d) => d.infinitive === inf);
+	it('drops entries that are not verbs', () => {
+		for (const junk of ['uw', 'uwSe', 'voici', 'voilà', 'revoici', 'revoilà']) expect(doc(junk)).toBeUndefined();
+	});
+	it('puts haïr in the 2nd group', () => {
+		expect(doc('haïr')!.group).toBe(2);
+	});
+	it('keeps one meaning of merged homonyms, with its own conjugation', () => {
+		const ressortir = doc('ressortir')!;
+		expect(ressortir.group).toBe(3);
+		expect(ressortir.tenses.indicatif.present).toEqual(['ressors', 'ressors', 'ressort', 'ressortons', 'ressortez', 'ressortent']);
+		const saillir = doc('saillir')!;
+		expect(saillir.group).toBe(3);
+		expect(saillir.tenses.indicatif.futur_simple![2]).toBe('saillera');
+	});
+	it('fixes the auxiliary and transitive lists', () => {
+		expect(doc('advenir')!.auxiliary).toBe('être');
+		expect(doc('éclore')!.auxiliary).toBe('être');
+		expect(doc('lire')!.transitive).toBe(true);
+		expect(doc('offrir')!.transitive).toBe(true);
+	});
+});
