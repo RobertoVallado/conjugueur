@@ -37,7 +37,7 @@
 						rel="noopener"
 						aria-label={l.label}
 						title={l.label}
-						class="inline-flex size-11 items-center justify-center rounded-[10px] border border-night-line text-white no-underline hover:bg-night-2"
+						class="inline-flex size-11 items-center justify-center rounded-[10px] text-white no-underline hover:bg-night-2"
 					>
 						<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d={l.icon} /></svg>
 					</a>
