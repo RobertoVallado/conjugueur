@@ -1,14 +1,15 @@
 # Conjugueur
 
-A fast French verb conjugator for students learning French in Quebec. Type an infinitive, a conjugated form (*irions*) or a misspelling (*manjer*), and the conjugation appears instantly.
+A fast French verb conjugator for students learning French in Quebec. Type an infinitive, a conjugated form (*irions*) or a misspelling (*manjer*), and the conjugation appears instantly. Verbs can also be browsed by group. Works offline after the first visit.
 
 **Site:** [conjugueur.robertovallado.dev](https://conjugueur.robertovallado.dev)
 
 ## How it works
 
 - **Data:** 7,826 verbs from the Lefff lexicon, built by `data/build.py` into `data/dataset/`.
-- **Database:** a self-hosted PostgreSQL 16, never exposed to the internet. Only the build reads it.
-- **Site:** SvelteKit prerenders a static page per verb and ships the whole dataset (~70 KB gzipped) to the browser, where a Web Worker runs search and conjugation. No server calls after the first load.
+- **Build:** reads a self-hosted PostgreSQL once and prerenders every page. The database is never exposed.
+- **Browser:** the whole dataset (~70 KB gzipped) runs in a Web Worker, so search and conjugation make no server calls. A service worker keeps the site for return visits and offline use.
+- **Hosting:** static files on GitHub Pages.
 
 ## Running it
 

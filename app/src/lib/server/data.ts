@@ -1,10 +1,8 @@
-import { createHash } from 'node:crypto';
 import { sql } from './db';
 import { encodeVerb } from '../data';
 import type { AuxDocs, VerbDoc } from '../types';
 
 export interface ServerData {
-	version: string; // hash of the dataset text, for cache-busting its URL
 	text: string; // the browser dataset (see lib/data.ts)
 	docs: Map<string, VerbDoc>;
 	aux: AuxDocs;
@@ -23,7 +21,6 @@ export function serverData(): Promise<ServerData> {
 		const docs = new Map(rows.map((r) => [r.doc.infinitive, r.doc]));
 		const byGroup = (g: number) => rows.filter((r) => r.doc.group === g).length;
 		return {
-			version: createHash('sha256').update(text).digest('hex').slice(0, 12),
 			text,
 			docs,
 			aux: { avoir: docs.get('avoir')!, etre: docs.get('être')! },

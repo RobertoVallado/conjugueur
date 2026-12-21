@@ -4,8 +4,6 @@
 	import { search, startDataset, whenIndexed } from './dataset';
 	import type { SearchHit } from './types';
 
-	let { version }: { version: string } = $props();
-
 	let q = $state('');
 	let hits: SearchHit[] = $state([]);
 	let active = $state(0);
@@ -39,7 +37,7 @@
 
 	function warm() {
 		preloadCode('/verbe/[infinitive]');
-		startDataset(version);
+		startDataset();
 		// Conjugated forms become searchable once the index is built: refresh then.
 		whenIndexed().then(() => {
 			if (q) run();

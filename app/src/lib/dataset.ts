@@ -1,5 +1,7 @@
 // Main-thread client for the dataset. The data lives in a Web Worker
 // (dataset.worker.ts); the page only sends small requests and gets small answers.
+import { browser } from '$app/env';
+import { DATASET_URL } from './dataset-url';
 import type { Group } from './groups';
 import type { AuxDocs, GroupIndex, SearchHit, VerbDoc, VerbPage } from './types';
 
@@ -26,7 +28,9 @@ let failure: Error | null = null;
 let nextId = 0;
 const waiting = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
 const verbCache = new Map<string, VerbDoc>();
+let markReady: () => void;
 let markIndexed: () => void;
+const ready = new Promise<void>((r) => (markReady = r));
 const indexed = new Promise<void>((r) => (markIndexed = r));
 
 /** The dataset could not load: fail every waiting request instead of leaving it hanging. */
@@ -38,7 +42,10 @@ function fail(message: string) {
 }
 
 function receive(m: FromWorker) {
-	if (m.type === 'ready') aux = m.aux;
+	if (m.type === 'ready') {
+		aux = m.aux;
+		markReady();
+	}
 	else if (m.type === 'indexed') markIndexed();
 	else if (m.type === 'error') fail(m.message);
 	else {
@@ -48,12 +55,12 @@ function receive(m: FromWorker) {
 }
 
 /** Start loading once (idempotent). Call after first paint. */
-export function startDataset(version: string) {
+export function startDataset() {
 	if (worker) return;
 	worker = new Worker(new URL('./dataset.worker.ts', import.meta.url), { type: 'module' });
 	worker.onmessage = (e: MessageEvent<FromWorker>) => receive(e.data);
 	worker.onerror = () => fail('worker failed to start');
-	const url = new URL(`/data/dataset.txt?v=${version}`, location.href).href;
+	const url = new URL(DATASET_URL, location.href).href;
 	worker.postMessage({ type: 'init', url } satisfies ToWorker);
 }
 
@@ -66,9 +73,27 @@ function ask<T>(m: WithoutId<Request>): Promise<T> {
 	});
 }
 
-/** True once the dataset is parsed: verb pages can then render without the network. */
-export const isReady = () => aux !== null;
 export const whenIndexed = () => indexed;
+
+/**
+ * Data for a page load. In the browser, once the dataset is parsed: local, no network.
+ * Otherwise the prerendered JSON at `url` (on first load SvelteKit replays it from the
+ * HTML). If that request fails because the browser is offline, wait for the dataset,
+ * which the service worker keeps. Null means not found.
+ */
+export async function loadData<T>(fetch: typeof globalThis.fetch, url: string, local: () => Promise<T | null>): Promise<T | null> {
+	if (browser && aux) return local();
+	let res: Response;
+	try {
+		res = await fetch(url);
+	} catch (e) {
+		if (!browser) throw e;
+		startDataset();
+		await ready;
+		return local();
+	}
+	return res.ok ? res.json() : null;
+}
 
 export function search(q: string): Promise<SearchHit[]> {
 	return ask<SearchHit[]>({ type: 'search', q });

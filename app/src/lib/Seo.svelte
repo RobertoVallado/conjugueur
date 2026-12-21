@@ -2,6 +2,7 @@
 	import { absolute, SITE } from './site';
 
 	// One page's title, description, canonical URL, social cards and structured data.
+	// The share image (static/og.png, 1200×630) is the same for every page.
 	// The canonical URL never carries ?voix= or ?temps=, so every view of a verb
 	// counts as one page for search engines.
 	let {
@@ -31,6 +32,10 @@
 	<meta property="og:title" content={title} />
 	<meta property="og:description" content={description} />
 	<meta property="og:url" content={url} />
-	<meta name="twitter:card" content="summary" />
+	<meta property="og:image" content={absolute('/og.png')} />
+	<meta property="og:image:width" content="1200" />
+	<meta property="og:image:height" content="630" />
+	<meta property="og:image:alt" content="conjugueur : conjugué à l’instant." />
+	<meta name="twitter:card" content="summary_large_image" />
 	{#if ld}{@html ld}{/if}
 </svelte:head>

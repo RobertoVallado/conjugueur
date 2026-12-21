@@ -1,10 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import Seo from '#lib/Seo.svelte';
+
+	const verb = $derived(page.params.infinitive);
+	const title = $derived(page.status !== 404 ? 'Erreur' : verb ? 'Verbe introuvable' : 'Page introuvable');
 </script>
 
 <Seo
-	title="{page.status === 404 ? 'Verbe introuvable' : 'Erreur'} | conjugueur"
+	title="{title} | conjugueur"
 	description="Cette page n’existe pas."
 	path={page.url.pathname}
 	noindex
@@ -13,11 +16,11 @@
 <section class="flex flex-col gap-3">
 	<p class="eyebrow">Erreur {page.status}</p>
 	<h1 class="m-0 font-display text-5xl leading-none tracking-[-0.03em]">
-		{page.status === 404 ? 'Verbe introuvable.' : 'Une erreur est survenue.'}
+		{page.status === 404 ? `${title}.` : 'Une erreur est survenue.'}
 	</h1>
 	<p class="m-0 text-[17px] text-ink-soft">
 		{#if page.status === 404}
-			{#if page.params.infinitive}« {page.params.infinitive} » n’est pas dans le dictionnaire.{/if}
+			{#if verb}« {verb} » n’est pas dans le dictionnaire.{/if}
 			Vérifiez l’orthographe ou utilisez la barre de recherche : elle corrige les fautes courantes.
 		{:else}
 			{page.error?.message ?? ''}

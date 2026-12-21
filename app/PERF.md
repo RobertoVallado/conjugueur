@@ -10,7 +10,7 @@ npm run bench     # engine timings, fails if a budget is exceeded (desktop CPU)
 npm run build     # needs the PG* variables loaded (reads Postgres once)
 npm run preview   # production build on :4173, no database needed
 npm run perf      # Lighthouse, mobile preset (4× CPU slowdown, slow 4G), in a second shell
-npm run smoke     # headless: search, reverse lookup, navigation, no data requests after load
+npm run smoke     # headless: search, reverse lookup, navigation, no data requests after load, offline
 ```
 
 ## Budgets
@@ -26,6 +26,29 @@ npm run smoke     # headless: search, reverse lookup, navigation, no data reques
 | JS / dataset / fonts (compressed) | ≤ 47 KB / ≤ 75 KB / ≤ 45 KB | dataset measured at 70 KB gzipped (2026-12-18) |
 
 ## History
+
+### 2026-12-20: static build for GitHub Pages, service worker
+
+`adapter-static`; the layout's server `load` (it only passed the dataset hash) is gone, so pages no longer get a
+`__data.json` each: **23,491 → 15,704 files**, 278 → 248 MB. The dataset URL now carries the build version.
+
+The service worker keeps one cache per build: app code, static images, `/`, the `404.html` shell and the dataset
+(32 entries, fonts cached on use). Return visits make no network request, and any verb opens offline (smoke checks
+with the network cut). GitHub Pages caches every file for only 10 minutes, so without it a return visit re-checks
+each file with the server.
+
+Registering it at startup (SvelteKit's default) cost first visits 20–40 ms of TBT, as its install competed with the
+page settling; once the dataset was ready, still +50 ms on `/groupe/1`. Registered 3 s after the dataset is
+indexed, the difference is inside run-to-run noise. Final build, test server mimicking GitHub Pages (gzip), with
+vs without the worker, two runs each:
+
+| Page | Score | TBT without | TBT with |
+|---|---|---|---|
+| `/` | 100 | 10 ms | 10 ms |
+| `/verbe/lire` | 100 | 10–20 ms | 10–30 ms |
+| `/verbe/aller?…` | 100 | 0 ms | 0 ms |
+| `/groupe/1` | 99–100 | 60–120 ms | 70–90 ms |
+| `/groupe/3` | 100 | 50–70 ms | 30–80 ms |
 
 ### 2026-12-19: group pages (/groupe/1–3)
 

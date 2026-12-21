@@ -1,5 +1,5 @@
 // Headless check of the production build: search, reverse lookup, navigation, group lists,
-// and that nothing after the first load touches the network.
+// that nothing after the first load touches the network, and that the site works offline.
 // Usage: npm run preview (in one shell), then: npm run smoke
 import puppeteer from 'puppeteer-core';
 
@@ -64,11 +64,30 @@ try {
 	await page.waitForFunction(() => location.search === '?lettre=p');
 	check('Back returns to the letter', (await text(count)).endsWith('en P'), await text(count));
 
-	const late = requests.slice(after).filter((u) => !u.startsWith('/_app/immutable/') && u !== '/_app/version.json');
+	// Code chunks and images (lazy, e.g. the footer's) are fine; data is not.
+	const late = requests.slice(after).filter((u) => !/^\/_app\/(immutable\/|version\.json)|\.(png|svg)$/.test(u));
 	check('no data requests after first load', late.length === 0, late.join(' ') || 'none');
 	const workerUsed = requests.some((u) => u.includes('dataset.worker'));
 	check('dataset parsed in a Web Worker', workerUsed);
 
+	// Offline: cut the network for the page and its service worker, then open a page seen
+	// before and one never visited (the app shell renders it from the cached dataset).
+	await page.evaluate(() => navigator.serviceWorker.ready);
+	await page.goto(base + '/verbe/lire', { waitUntil: 'networkidle0' }); // now through the worker
+	const sw = await (await browser.waitForTarget((t) => t.type() === 'service_worker')).createCDPSession();
+	const offline = { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 };
+	await sw.send('Network.enable');
+	await sw.send('Network.emulateNetworkConditions', offline);
+	await page.setOfflineMode(true);
+	for (const inf of ['lire', 'courir']) {
+		await page.goto(`${base}/verbe/${inf}`).catch(() => {});
+		const h1 = await page
+			.waitForFunction((w) => document.querySelector('h1')?.innerText.includes(w), { timeout: 5000 }, inf)
+			.then(() => page.$eval('h1', (el) => el.innerText.replace(/\s+/g, ' ')))
+			.catch(() => '(not shown)');
+		check(`offline: open ${inf}`, h1.includes(inf), h1);
+	}
+	await page.setOfflineMode(false);
 } finally {
 	await browser.close();
 }
