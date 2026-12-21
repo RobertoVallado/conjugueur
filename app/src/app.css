@@ -45,6 +45,22 @@
 	gap: 0.875rem;
 }
 
+/* A verb in the /groupe/[n] lists (drawn as an HTML string, so one short class). */
+@utility verb-link {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	border-radius: 0.375rem;
+	padding: 0.375rem 0.5rem;
+	color: var(--color-ink);
+	text-decoration: none;
+	&:hover {
+		background: white;
+		color: var(--color-accent);
+	}
+}
+
 /* In the base layer, so utility classes (text-white on the logo and footer) win,
    like the design's inline styles do. Unlayered rules would override them. */
 @layer base {

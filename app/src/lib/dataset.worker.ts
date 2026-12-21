@@ -12,6 +12,7 @@ function handle(m: ToWorker) {
 	if (!ds) return void pending.push(m);
 	if (m.type === 'search') post({ type: 'search', id: m.id, hits: ds.search(m.q) });
 	else if (m.type === 'verb') post({ type: 'verb', id: m.id, verb: ds.doc(m.inf) });
+	else if (m.type === 'group') post({ type: 'group', id: m.id, index: ds.group(m.group) });
 }
 
 onmessage = async (e: MessageEvent<ToWorker>) => {

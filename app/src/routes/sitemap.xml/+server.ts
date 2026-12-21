@@ -1,13 +1,14 @@
 import { serverData } from '#lib/server/data.js';
+import { GROUP_IDS } from '#lib/groups.js';
 import { absolute } from '#lib/site.js';
 import type { RequestHandler } from './$types';
 
-// Every verb page, for search engines. 7,826 URLs: well under the 50,000 limit.
+// Every page, for search engines: home, the 3 groups, 7,826 verbs. Well under the 50,000 limit.
 export const prerender = true;
 
 export const GET: RequestHandler = async () => {
 	const { docs } = await serverData();
-	const urls = ['/', ...[...docs.keys()].map((inf) => `/verbe/${inf}`)]
+	const urls = ['/', ...GROUP_IDS.map((g) => `/groupe/${g}`), ...[...docs.keys()].map((inf) => `/verbe/${inf}`)]
 		.map((p) => `<url><loc>${absolute(p).replace(/&/g, '&amp;')}</loc></url>`)
 		.join('\n');
 	return new Response(

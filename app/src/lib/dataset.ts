@@ -1,18 +1,21 @@
 // Main-thread client for the dataset. The data lives in a Web Worker
 // (dataset.worker.ts); the page only sends small requests and gets small answers.
-import type { AuxDocs, SearchHit, VerbDoc, VerbPage } from './types';
+import type { Group } from './groups';
+import type { AuxDocs, GroupIndex, SearchHit, VerbDoc, VerbPage } from './types';
 
 export type ToWorker =
 	| { type: 'init'; url: string }
 	| { type: 'search'; id: number; q: string }
-	| { type: 'verb'; id: number; inf: string };
+	| { type: 'verb'; id: number; inf: string }
+	| { type: 'group'; id: number; group: Group };
 
 export type FromWorker =
 	| { type: 'ready'; aux: AuxDocs }
 	| { type: 'indexed' }
 	| { type: 'error'; message: string }
 	| { type: 'search'; id: number; hits: SearchHit[] }
-	| { type: 'verb'; id: number; verb: VerbDoc | null };
+	| { type: 'verb'; id: number; verb: VerbDoc | null }
+	| { type: 'group'; id: number; index: GroupIndex };
 
 type Request = Extract<ToWorker, { id: number }>;
 type WithoutId<T> = T extends unknown ? Omit<T, 'id'> : never;
@@ -39,7 +42,7 @@ function receive(m: FromWorker) {
 	else if (m.type === 'indexed') markIndexed();
 	else if (m.type === 'error') fail(m.message);
 	else {
-		waiting.get(m.id)?.resolve(m.type === 'search' ? m.hits : m.verb);
+		waiting.get(m.id)?.resolve(m.type === 'search' ? m.hits : m.type === 'verb' ? m.verb : m.index);
 		waiting.delete(m.id);
 	}
 }
@@ -69,6 +72,11 @@ export const whenIndexed = () => indexed;
 
 export function search(q: string): Promise<SearchHit[]> {
 	return ask<SearchHit[]>({ type: 'search', q });
+}
+
+/** One group's infinitives by letter. Names only: no forms are decoded. */
+export function getGroup(group: Group): Promise<GroupIndex> {
+	return ask<GroupIndex>({ type: 'group', group });
 }
 
 /** One verb plus the auxiliaries, from the worker (≈ 1 ms) or the main-thread cache. */

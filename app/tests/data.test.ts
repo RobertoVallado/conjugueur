@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { decodeForms, norm, parseLine, soundKey, toDoc } from '../src/lib/data';
 import { Dataset } from '../src/lib/dataset-core';
 import { conjugate, hasPassive, isImpersonal, nominalForms } from '../src/lib/conjugate';
+import { thousands } from '../src/lib/format';
+import { GROUP_IDS, groupIndex, parseGroup } from '../src/lib/groups';
 import { datasetText, docs } from './fixture';
 
 describe('dataset encoding', () => {
@@ -113,6 +115,29 @@ describe('pronouns, persons and verb facts', () => {
 		expect(card('lire', 'active', 'simple')['Gérondif présent']).toBe('en lisant');
 		expect(card('aller', 'active', 'compose')['Infinitif passé']).toBe('être allé(e)');
 		expect(card('lire', 'passive', 'compose')['Infinitif passé']).toBe('avoir été lu(e)');
+	});
+});
+
+describe('verb groups', () => {
+	const ds = new Dataset(datasetText);
+	it('lists every verb once, under its group and folded first letter', () => {
+		const listed = GROUP_IDS.flatMap((g) => ds.group(g).flatMap(([, verbs]) => verbs));
+		expect(listed.sort()).toEqual(docs.map((d) => d.infinitive).sort());
+		const letters = ds.group(3).map(([l]) => l);
+		expect(letters).toEqual([...letters].sort());
+		const under = (g: 1 | 2 | 3, l: string) => ds.group(g).find(([x]) => x === l)![1];
+		expect(under(3, 'e')).toContain('être');
+		expect(under(3, 'e')).toContain('écrire');
+	});
+	it('builds the same index on the server (docs) as in the worker (dataset)', () => {
+		expect(groupIndex(docs, 2)).toEqual(ds.group(2));
+	});
+	it('writes counts like fr-CA, without building an Intl formatter', () => {
+		for (const n of [0, 7, 314, 7108, 1234567]) expect(thousands(n)).toBe(new Intl.NumberFormat('fr-CA').format(n));
+	});
+	it('accepts only 1, 2 and 3 as a group', () => {
+		expect(parseGroup('2')).toBe(2);
+		expect([parseGroup('4'), parseGroup('x'), parseGroup('')]).toEqual([null, null, null]);
 	});
 });
 

@@ -43,6 +43,9 @@ export interface VerbPage {
 	aux: AuxDocs;
 }
 
+/** A group's infinitives by first letter (accents folded), alphabetical: [["a", [...]], ...]. */
+export type GroupIndex = [letter: string, verbs: string[]][];
+
 export interface SearchHit {
 	infinitive: string;
 	group: VerbDoc['group'];

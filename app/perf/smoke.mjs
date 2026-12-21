@@ -1,4 +1,4 @@
-// Headless check of the production build: search, reverse lookup, navigation,
+// Headless check of the production build: search, reverse lookup, navigation, group lists,
 // and that nothing after the first load touches the network.
 // Usage: npm run preview (in one shell), then: npm run smoke
 import puppeteer from 'puppeteer-core';
@@ -49,10 +49,26 @@ try {
 		check(`open ${v}`, true, `${ms.toFixed(1)} ms to paint`);
 	}
 
+	// Groups: the verb page links to its group, a letter narrows the list, a verb opens.
+	const text = (sel) => page.$eval(sel, (el) => el.textContent.replace(/\s+/g, ' ').trim());
+	const count = '[aria-labelledby=liste] p[aria-live]';
+	await page.click('a[href="/groupe/3"]');
+	await page.waitForFunction(() => document.querySelector('h1')?.textContent.trim().endsWith('groupe'));
+	check('open 3e groupe', (await page.$$('[aria-labelledby=liste] li')).length > 300, await text(count));
+	await page.click('button[aria-label^="P,"]');
+	await page.waitForFunction(() => location.search === '?lettre=p');
+	check('letter P', (await text(count)).endsWith('en P'), await text(count));
+	await page.click('[aria-labelledby=liste] li a');
+	await page.waitForFunction(() => location.pathname.startsWith('/verbe/'));
+	await page.goBack();
+	await page.waitForFunction(() => location.search === '?lettre=p');
+	check('Back returns to the letter', (await text(count)).endsWith('en P'), await text(count));
+
 	const late = requests.slice(after).filter((u) => !u.startsWith('/_app/immutable/') && u !== '/_app/version.json');
 	check('no data requests after first load', late.length === 0, late.join(' ') || 'none');
 	const workerUsed = requests.some((u) => u.includes('dataset.worker'));
 	check('dataset parsed in a Web Worker', workerUsed);
+
 } finally {
 	await browser.close();
 }

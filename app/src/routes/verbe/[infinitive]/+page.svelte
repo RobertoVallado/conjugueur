@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { page } from '$app/state';
-	import { onMount } from 'svelte';
 	import { conjugate, hasPassive, isImpersonal, nominalForms, ordinal } from '#lib/conjugate.js';
+	import { queryState } from '#lib/query.svelte.js';
 	import Seo from '#lib/Seo.svelte';
 	import { absolute, SITE } from '#lib/site.js';
 	import type { TenseSet, Voice } from '#lib/types.js';
@@ -13,37 +11,26 @@
 	const v = $derived(data.verb);
 	const passiveOk = $derived(hasPassive(v));
 
-	// State lives in the URL so a link reproduces the view. Pages are
-	// prerendered without a query string, so the URL is only read once in the browser.
-	let mounted = $state(false);
-	onMount(() => (mounted = true));
-	const params = $derived(mounted ? page.url.searchParams : null);
-	const voice: Voice = $derived(params?.get('voix') === 'passive' && passiveOk ? 'passive' : 'active');
-	const set: TenseSet = $derived(params?.get('temps') === 'composes' ? 'compose' : 'simple');
+	const query = queryState();
+	const voice: Voice = $derived(query.get('voix') === 'passive' && passiveOk ? 'passive' : 'active');
+	const set: TenseSet = $derived(query.get('temps') === 'composes' ? 'compose' : 'simple');
 
 	const moods = $derived(conjugate(v, data.aux, voice, set));
 	const shown = $derived(moods.filter((m) => m.tenses.length));
 	const forms = $derived(nominalForms(v, voice, set));
 
-	function pick(key: 'voix' | 'temps', value: string | null) {
-		const u = new URL(page.url.href);
-		if (value) u.searchParams.set(key, value);
-		else u.searchParams.delete(key);
-		goto(u, { replace: true, reset: false });
-	}
-
 	const voiceBtns = $derived([
-		{ label: 'Voix active', on: voice === 'active', disabled: false, go: () => pick('voix', null) },
+		{ label: 'Voix active', on: voice === 'active', disabled: false, go: () => query.set('voix', null) },
 		{
 			label: 'Voix passive',
 			on: voice === 'passive',
 			disabled: !passiveOk,
-			go: () => pick('voix', 'passive')
+			go: () => query.set('voix', 'passive')
 		}
 	]);
 	const setBtns = $derived([
-		{ label: 'Temps simples', on: set === 'simple', disabled: false, go: () => pick('temps', null) },
-		{ label: 'Temps composés', on: set === 'compose', disabled: false, go: () => pick('temps', 'composes') }
+		{ label: 'Temps simples', on: set === 'simple', disabled: false, go: () => query.set('temps', null) },
+		{ label: 'Temps composés', on: set === 'compose', disabled: false, go: () => query.set('temps', 'composes') }
 	]);
 
 	// Search snippet: real forms, so the result answers the query on its own.
@@ -100,7 +87,9 @@
 			<span class="eyebrow mb-2.5 block font-sans leading-normal">Conjugaison du verbe</span>
 			{v.infinitive}
 		</h1>
-		<p class="m-0 text-[17px] text-ink-soft">verbe du {v.group}<sup>{ordinal(v.group)}</sup> groupe</p>
+		<p class="m-0 text-[17px] text-ink-soft">
+			verbe du <a href="/groupe/{v.group}" class="text-ink-soft hover:text-accent">{v.group}<sup>{ordinal(v.group)}</sup> groupe</a>
+		</p>
 	</div>
 	<dl class="m-0 grid flex-[1_1_380px] grid-cols-2 gap-px overflow-hidden rounded-[14px] border border-line bg-line">
 		<div class="bg-white px-[18px] py-3.5">

@@ -27,6 +27,26 @@ npm run smoke     # headless: search, reverse lookup, navigation, no data reques
 
 ## History
 
+### 2026-12-19: group pages (/groupe/1–3)
+
+Each group is sent already split by first letter (`GroupIndex`, built by `groupIndex()` in the worker or at
+build time), so the page sorts nothing. The list is one `{@html}` string: hydration adopts the prerendered links
+instead of building ~500 blocks. Filter keys are only computed on the first keystroke.
+
+Profiling found `new Intl.NumberFormat('fr-CA')` costs **77 ms** to construct on a 4× throttled CPU (ICU data
+load); `lib/format.ts` `thousands()` replaces it (home page too).
+
+| Page | Score | FCP | LCP | TBT | CLS |
+|---|---|---|---|---|---|
+| `/` | 100 | 0.9 s | 0.9 s | 10 ms | 0.004 |
+| `/groupe/1` | 100 | 0.9 s | 0.9 s | 110 → **60 ms** | 0 |
+| `/groupe/3` | 100 | 0.8 s | 0.8 s | 60 → **50 ms** | 0 |
+
+Still open: `/groupe/1` is 10 ms over the TBT budget. What is left is first layout and SvelteKit's
+after-navigation scan of every `<a>` (it reads each link's `data-sveltekit-*` options), both in proportion to the
+number of links shown (502 for A, 1,013 for D). The lever is fewer links per view, e.g. common verbs first
+once a frequency list exists.
+
 ### 2026-12-18: phase 1 complete, faster form index
 
 The index build parses each form by hand, normalizes only the suffix (stem + suffix, folding is per

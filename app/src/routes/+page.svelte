@@ -1,10 +1,12 @@
 <script lang="ts">
+	import { ordinal } from '#lib/conjugate.js';
+	import { GROUP_IDS, GROUPS } from '#lib/groups.js';
+	import { thousands } from '#lib/format.js';
 	import Seo from '#lib/Seo.svelte';
 	import Typewriter from '#lib/Typewriter.svelte';
 	import { absolute, SITE } from '#lib/site.js';
 	import type { PageProps } from './$types';
 	let { data }: PageProps = $props();
-	const fmt = new Intl.NumberFormat('fr-CA');
 
 	// The heading types common verbs (same effect as robertovallado.dev). Plain
 	// strings: no data or network needed. "un verbe" is in the prerendered HTML.
@@ -52,8 +54,27 @@
 	</ul>
 </section>
 
+<section class="flex flex-col gap-3">
+	<h2 class="m-0 text-sm font-semibold text-muted">Groupes de verbes</h2>
+	<ul class="card-grid m-0 list-none p-0">
+		{#each GROUP_IDS as g (g)}
+			<li>
+				<a
+					href="/groupe/{g}"
+					class="flex h-full flex-col gap-1.5 rounded-[14px] border border-line bg-white px-5 py-4 text-ink no-underline hover:border-accent"
+				>
+					<span class="flex items-baseline justify-between gap-3">
+						<span class="font-display text-2xl font-semibold">{g}<sup>{ordinal(g)}</sup> groupe</span>
+						<span class="text-sm text-muted">{thousands(data.stats[`g${g}`])} verbes</span>
+					</span>
+					<span class="text-[15px] text-ink-soft">{GROUPS[g].rule}</span>
+					<span class="text-sm text-muted" lang="fr"><i>{GROUPS[g].examples.join(', ')}…</i></span>
+				</a>
+			</li>
+		{/each}
+	</ul>
+</section>
+
 <p class="text-sm text-muted">
-	{fmt.format(data.stats.verbs)} verbes · {fmt.format(data.stats.g1)} du 1er groupe ·
-	{fmt.format(data.stats.g2)} du 2e · {fmt.format(data.stats.g3)} du 3e — source : Lefff 3.4.0
-	(données brutes, avant nettoyage).
+	{thousands(data.stats.verbs)} verbes — source : Lefff 3.4.0 (données brutes, avant nettoyage).
 </p>

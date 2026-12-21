@@ -2,7 +2,8 @@
 // in the Web Worker (dataset.worker.ts) and in tests.
 import { norm, parseLine, PARTICIPLES, SLOTS, soundKey, toDoc, type VerbEntry } from './data';
 import { MOOD_LABELS, PERSON_LABELS, TENSE_LABELS } from './conjugate';
-import type { AuxDocs, SearchHit, VerbDoc } from './types';
+import { groupIndex, type Group } from './groups';
+import type { AuxDocs, GroupIndex, SearchHit, VerbDoc } from './types';
 
 export class Dataset {
 	readonly verbs: VerbEntry[];
@@ -25,6 +26,11 @@ export class Dataset {
 			this.docCache.set(infinitive, d);
 		}
 		return d;
+	}
+
+	/** One group's infinitives by letter, for /groupe/[n]. */
+	group(g: Group): GroupIndex {
+		return groupIndex(this.verbs, g);
 	}
 
 	/** avoir and être, which build every compound and passive form. */
