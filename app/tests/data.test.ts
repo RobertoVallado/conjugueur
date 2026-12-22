@@ -210,6 +210,12 @@ describe('dataset corrections (data/build.py)', () => {
 		expect(doc('lire')!.transitive).toBe(true);
 		expect(doc('offrir')!.transitive).toBe(true);
 	});
+	it('does not mark verbs without a direct object as transitive', () => {
+		for (const v of ['dormir', 'nuire', 'plaire', 'ressembler', 'rire', 'falloir', 'souvenir', 'évanouir'])
+			expect(doc(v)!.transitive, v).toBe(false);
+		// real transitive uses stay: habiter une maison, vieillir quelqu'un
+		for (const v of ['habiter', 'vieillir', 'manger', 'lire']) expect(doc(v)!.transitive, v).toBe(true);
+	});
 });
 
 describe('group lists', () => {

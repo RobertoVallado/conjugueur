@@ -34,7 +34,19 @@ FROM_MODEL = {
     "ressortir": ("sortir", "s", "ress"),     # go out again (not "ressortir à", 2nd group)
     "saillir": ("cueillir", "cueill", "saill"),  # stick out (not "gush", 2nd group)
 }
-INTRANSITIVE = {"saillir"}  # the kept meaning takes no object
+# No direct object in modern French. The transitive list counts a verb if any sense,
+# however rare or archaic, takes one. saillir: the kept meaning takes no object.
+INTRANSITIVE = {
+    "saillir",
+    # intransitive, or an indirect object only (nuire à, consister en)
+    "accéder", "appartenir", "consister", "dormir", "hésiter", "mentir", "nuire", "persister",
+    "plaire", "remédier", "ressembler", "résulter", "rire", "succéder", "survivre", "tousser",
+    # impersonal
+    "ensuivre", "falloir",
+    # pronominal only (s'abstenir, se souvenir)
+    "abstenir", "agenouiller", "écrier", "emparer", "enfuir", "enquérir", "évanouir", "extasier",
+    "fier", "insurger", "réfugier", "souvenir", "targuer",
+}
 
 # Lefff code -> (mood, tense)
 TENSES = {
