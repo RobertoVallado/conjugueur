@@ -3,7 +3,7 @@ import { decodeForms, norm, parseLine, soundKey, toDoc } from '../src/lib/data';
 import { Dataset } from '../src/lib/dataset-core';
 import { conjugate, hasPassive, isImpersonal, nominalForms } from '../src/lib/conjugate';
 import { thousands } from '../src/lib/format';
-import { GROUP_IDS, groupIndex, parseGroup } from '../src/lib/groups';
+import { FILTER_MAX, GROUP_IDS, groupIndex, parseGroup, shownVerbs } from '../src/lib/groups';
 import { datasetText, docs } from './fixture';
 
 describe('dataset encoding', () => {
@@ -169,5 +169,19 @@ describe('dataset corrections (data/build.py)', () => {
 		expect(doc('éclore')!.auxiliary).toBe('être');
 		expect(doc('lire')!.transitive).toBe(true);
 		expect(doc('offrir')!.transitive).toBe(true);
+	});
+});
+
+describe('group lists', () => {
+	it('show every verb of a letter, however many (1er groupe, D: 1,000+)', () => {
+		const d = groupIndex(docs, 1).find(([l]) => l === 'd')![1];
+		expect(d.length).toBeGreaterThan(FILTER_MAX);
+		const shown = shownVerbs(d, false);
+		expect(shown).toHaveLength(d.length);
+		expect(shown).toContain('donner');
+		expect(shown).toContain('durer');
+	});
+	it('cap only filter results', () => {
+		expect(shownVerbs(groupIndex(docs, 1).flatMap(([, v]) => v), true)).toHaveLength(FILTER_MAX);
 	});
 });

@@ -5,7 +5,7 @@ import lighthouse from 'lighthouse';
 import * as chromeLauncher from 'chrome-launcher';
 
 const base = process.argv[2] ?? 'http://localhost:4173';
-const pages = ['/', '/verbe/lire', '/verbe/aller?voix=active&temps=composes', '/groupe/1', '/groupe/3'];
+const pages = ['/', '/verbe/lire', '/verbe/aller?voix=active&temps=composes', '/groupe/1', '/groupe/1?lettre=d', '/groupe/3'];
 const pick = {
 	'first-contentful-paint': 'FCP',
 	'largest-contentful-paint': 'LCP',

@@ -63,6 +63,14 @@ try {
 	await page.goBack();
 	await page.waitForFunction(() => location.search === '?lettre=p');
 	check('Back returns to the letter', (await text(count)).endsWith('en P'), await text(count));
+	// A letter with more than 500 verbs is shown in full (D, 1er groupe: 1,000+).
+	await page.click('a[href="/groupe/1"]');
+	await page.waitForFunction(() => document.querySelector('h1')?.textContent.includes('1'));
+	await page.click('button[aria-label^="D,"]');
+	await page.waitForFunction(() => document.querySelector('[aria-labelledby=liste] p[aria-live]')?.textContent.includes('en D'));
+	const dLinks = await page.$$eval('[aria-labelledby=liste] li a', (as) => as.map((a) => a.textContent));
+	const dCount = Number((await text(count)).replace(/\D/g, ''));
+	check('letter D in full', dLinks.length === dCount && dLinks.includes('donner') && dLinks.includes('durer'), `${dLinks.length} of ${dCount}`);
 
 	// Code chunks and images (lazy, e.g. the footer's) are fine; data is not.
 	const late = requests.slice(after).filter((u) => !/^\/_app\/(immutable\/|version\.json)|\.(png|svg)$/.test(u));

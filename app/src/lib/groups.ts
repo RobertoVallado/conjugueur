@@ -48,3 +48,9 @@ export function groupIndex(verbs: Iterable<{ infinitive: string; group: number }
 	}
 	return [...byLetter].sort(([a], [b]) => (a < b ? -1 : 1));
 }
+
+/** A filter as short as "e" matches almost the whole group: at most this many results are drawn. */
+export const FILTER_MAX = 500;
+
+/** The verbs to draw: filter results are capped, a letter or a whole group never is. */
+export const shownVerbs = (list: string[], filtered: boolean) => (filtered ? list.slice(0, FILTER_MAX) : list);

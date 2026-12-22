@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { ordinal } from '#lib/conjugate.js';
 	import { norm } from '#lib/data.js';
-	import { GROUP_IDS, GROUPS } from '#lib/groups.js';
+	import { FILTER_MAX, GROUP_IDS, GROUPS, shownVerbs } from '#lib/groups.js';
 	import { queryState } from '#lib/query.svelte.js';
 	import { thousands } from '#lib/format.js';
 	import Seo from '#lib/Seo.svelte';
@@ -12,8 +12,6 @@
 
 	// Groups 2 and 3 fit on one page; the 1st (7,000+ verbs) is browsed letter by letter.
 	const ALL_MAX = 600;
-	// A filter as short as "e" matches almost everything: cap what is drawn.
-	const SHOW_MAX = 500;
 
 	const g = $derived(data.group);
 	const info = $derived(GROUPS[g]);
@@ -50,8 +48,7 @@
 	// prerendered links instead of building hundreds of blocks.
 	const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 	const listHtml = $derived(
-		list
-			.slice(0, SHOW_MAX)
+		shownVerbs(list, !!matches)
 			.map((v) => `<li><a href="/verbe/${esc(v)}" class="verb-link">${esc(v)}</a></li>`)
 			.join('')
 	);
@@ -140,8 +137,8 @@
 
 	<p class="m-0 text-sm text-muted" aria-live="polite">
 		{#if matches}
-			{plural(matches.length)} pour « {filter.trim()} »{#if matches.length > SHOW_MAX}
-				— les {SHOW_MAX} premiers affichés, précisez la recherche{/if}
+			{plural(matches.length)} pour « {filter.trim()} »{#if matches.length > FILTER_MAX}
+				— les {FILTER_MAX} premiers affichés, précisez la recherche{/if}
 		{:else if letter}
 			{plural(list.length)} en {letter.toUpperCase()}
 		{:else}

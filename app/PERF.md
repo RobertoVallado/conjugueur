@@ -27,6 +27,13 @@ npm run smoke     # headless: search, reverse lookup, navigation, no data reques
 
 ## History
 
+### 2026-12-21: group letters shown in full
+
+A letter view was capped at 500 verbs, hiding 1,339 verbs of the 1er groupe (C, D, E, P, R and 2 of A). Only
+filter results are capped now. Worst case `/groupe/1?lettre=d` (1,013 links, drawn after mount because the
+prerendered page shows A): score 100, TBT **50–80 ms** over two runs; `/groupe/1` and `/groupe/3` stay at 50 ms.
+The lever left is prerendering one page per letter (`/groupe/1/d`), so the list comes with the HTML.
+
 ### 2026-12-20: static build for GitHub Pages, service worker
 
 `adapter-static`; the layout's server `load` (it only passed the dataset hash) is gone, so pages no longer get a
