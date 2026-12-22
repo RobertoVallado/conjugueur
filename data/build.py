@@ -26,6 +26,14 @@ BOTH = {"monter", "remonter", "descendre", "redescendre", "sortir", "ressortir",
 
 # Not verbs: Lefff tags these presentatives and stray tokens as verbs
 JUNK = {"uw", "uwSe", "voici", "voilà", "revoici", "revoilà"}
+# Misspelled duplicates of a verb Lefff also has (débarasser: débarrasser). Each one has no
+# Wiktionnaire entry while the correct spelling does.
+MISSPELLED = {
+    "baîller", "baîllonner", "coincider", "compacifier", "conjuger", "débarasser", "désaisir",
+    "désarmorcer", "dessaisonaliser", "draîner", "emmitouffler", "enchasser", "entâcher", "essoufler",
+    "exarcerber", "exhalter", "grâcier", "grangrener", "hypotéquer", "reclamer", "recompenser",
+    "réditer", "rééxaminer", "revéler", "téléscoper", "tintinabuler",
+}
 # Transitive verbs missing from the transitive list (it gates the passive voice)
 TRANSITIVE = {
     "lire", "offrir",
@@ -97,7 +105,7 @@ for inf, model in FROM_MODEL.items():
     raw[inf] = from_model(*model)
 
 records, issues = [], []
-for inf in sorted(raw.keys() - JUNK):
+for inf in sorted(raw.keys() - JUNK - MISSPELLED):
     v = raw[inf]
     g = nz((v.get("G") or [None])[0])
     k = v.get("K") or []

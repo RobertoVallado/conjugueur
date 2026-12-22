@@ -210,6 +210,14 @@ describe('dataset corrections (data/build.py)', () => {
 	it('drops entries that are not verbs', () => {
 		for (const junk of ['uw', 'uwSe', 'voici', 'voilà', 'revoici', 'revoilà']) expect(doc(junk)).toBeUndefined();
 	});
+	it('drops misspelled duplicates, and the misspelling still finds the verb', () => {
+		const ds = new Dataset(datasetText);
+		for (const [bad, good] of [['débarasser', 'débarrasser'], ['conjuger', 'conjuguer'], ['reclamer', 'réclamer'], ['draîner', 'drainer'], ['hypotéquer', 'hypothéquer']]) {
+			expect(doc(bad), bad).toBeUndefined();
+			expect(doc(good), good).toBeDefined();
+			expect(ds.search(bad)[0].infinitive, bad).toBe(good);
+		}
+	});
 	it('puts haïr in the 2nd group', () => {
 		expect(doc('haïr')!.group).toBe(2);
 	});
