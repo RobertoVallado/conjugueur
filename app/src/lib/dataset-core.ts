@@ -101,7 +101,8 @@ export class Dataset {
 	}
 
 	search(q: string, limit = 8): SearchHit[] {
-		const n = norm(q);
+		// "se lever", "s'habiller" (norm folds ’ to '): look up the verb itself.
+		const n = norm(q).replace(/^(?:se\s+|s')/, '');
 		if (!n) return [];
 		const hits: SearchHit[] = [];
 		const seen = new Set<string>();

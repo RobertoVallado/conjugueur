@@ -40,6 +40,16 @@ describe('search', () => {
 		expect(top('etre')[0]).toBe('être');
 		expect(top('al')[0]).toBe('aller');
 	});
+	it('ignores a leading "se " or "s\'" (pronominal verbs)', () => {
+		expect(top('se lever')[0]).toBe('lever');
+		expect(top('Se  laver')[0]).toBe('laver');
+		expect(top("s'habiller")[0]).toBe('habiller');
+		expect(top('s’appeler')[0]).toBe('appeler');
+		expect(top('s’')).toEqual([]);
+		// verbs that start with "se" are still found
+		expect(top('sembler')[0]).toBe('sembler');
+		expect(top('se')[0]).toMatch(/^se/);
+	});
 	it('reverse-looks-up conjugated forms', async () => {
 		await ds.buildFormIndex();
 		expect(top('irions')[0]).toBe('aller(irions)');
