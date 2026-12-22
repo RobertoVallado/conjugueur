@@ -1,0 +1,1 @@
+var e={name:`conjugueur`,url:`https://conjugueur.robertovallado.dev`,description:`Conjugaison de tous les verbes français, à tous les temps et à toutes les voix. Recherche instantanée par infinitif, par forme conjuguée ou même avec une faute.`,repo:`https://github.com/RobertoVallado/conjugueur`},t=t=>new URL(encodeURI(t),e.url).href;export{t as n,e as t};
