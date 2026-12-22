@@ -26,8 +26,24 @@ BOTH = {"monter", "remonter", "descendre", "redescendre", "sortir", "ressortir",
 
 # Not verbs: Lefff tags these presentatives and stray tokens as verbs
 JUNK = {"uw", "uwSe", "voici", "voilà", "revoici", "revoilà"}
-# Transitive verbs missing from the transitive list
-TRANSITIVE = {"lire", "offrir"}
+# Transitive verbs missing from the transitive list (it gates the passive voice)
+TRANSITIVE = {
+    "lire", "offrir",
+    "accroître", "aluminiser", "avorter", "bipper", "blasphémer", "boxer", "brillantiner", "briquer",
+    "castagner", "catalyser", "cémenter", "cendrer", "chaparder", "chiquer", "coacher", "complexer",
+    "computer", "contrer", "couillonner", "courrieler", "creuser", "cuisiner", "débuguer", "déboussoler",
+    "décérébrer", "décongeler", "décorer", "dégueulasser", "dépiter", "déresponsabiliser", "désendetter",
+    "destructurer", "déviriliser", "diligenter", "distordre", "dynamiser", "échographier", "écoeurer",
+    "écumer", "embrasser", "enrhumer", "entrapercevoir", "entrecroiser", "excaver", "excepter",
+    "exemplifier", "feinter", "fiabiliser", "filialiser", "financer", "flamber", "flasher", "fondre",
+    "fusionner", "gaspiller", "globaliser", "héliporter", "humidifier", "imiter", "instrumenter", "langer",
+    "laper", "marginaliser", "maximiser", "mécaniser", "microfilmer", "multiplexer", "museler",
+    "occidentaliser", "pâturer", "penser", "perforer", "phagocyter", "picorer", "piétiner", "pirater",
+    "placardiser", "pleurer", "postposer", "ramifier", "réaménager", "réanimer", "redémarrer", "rediriger",
+    "rééquilibrer", "réessayer", "ressayer", "retraiter", "retransmettre", "revivre", "révulser", "router",
+    "saouler", "siffler", "solariser", "sulfurer", "superviser", "surinvestir", "suriner", "télédiriger",
+    "tester", "tisonner", "truander", "twitter", "urbaniser", "vasectomiser", "verbaliser", "vilipender",
+}
 # Lefff merges two homonyms into one entry and mixes their conjugations. Keep the
 # common meaning, conjugated like a model verb: verb -> (model, model stem, stem)
 FROM_MODEL = {

@@ -89,8 +89,8 @@ const auxesOf = (doc: VerbDoc): Aux[] =>
 /** How a verb with both auxiliaries labels each set. */
 const AUX_USE: Record<Aux, string> = { être: 'être (intransitif)', avoir: 'avoir (transitif)' };
 
-/** Passive needs a past participle; être verbs (aller, venir…) are intransitive. See D1. */
-export const hasPassive = (doc: VerbDoc) => !!doc.participles.past?.ms && doc.auxiliary !== 'être';
+/** Passive needs a direct object and a past participle; être verbs (aller, venir…) are intransitive. See D1. */
+export const hasPassive = (doc: VerbDoc) => doc.transitive && !!doc.participles.past?.ms && doc.auxiliary !== 'être';
 
 /** Past participle with (e)/(e)s agreement, as in the design: lu(e), lu(e)s. */
 function agreed(doc: VerbDoc, plural: boolean): string | null {

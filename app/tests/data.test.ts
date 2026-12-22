@@ -120,6 +120,13 @@ describe('pronouns, persons and verb facts', () => {
 		expect(hasPassive(ds.doc('lire')!)).toBe(true);
 		expect(hasPassive(ds.doc('aller')!)).toBe(false);
 	});
+	it('offers the passive only to transitive verbs', () => {
+		for (const v of ['sourire', 'dormir', 'nuire', 'bavarder', 'briller', 'être', 'falloir', 'pleuvoir', 'souvenir'])
+			expect(hasPassive(ds.doc(v)!), v).toBe(false);
+		// transitive verbs the transitive list missed keep it (data/build.py)
+		for (const v of ['embrasser', 'imiter', 'décorer', 'financer', 'pleurer', 'manger', 'sortir'])
+			expect(hasPassive(ds.doc(v)!), v).toBe(true);
+	});
 	it('builds the infinitive and participle cards', () => {
 		const card = (inf: string, voice: 'active' | 'passive', set: 'simple' | 'compose') =>
 			Object.fromEntries(nominalForms(ds.doc(inf)!, voice, set).map((r) => [r.p, r.f]));
