@@ -138,7 +138,7 @@
 				{#each m.tenses as t (t.key)}
 					<article class="overflow-hidden rounded-[14px] border border-line bg-white">
 						<h3 class="m-0 px-4 py-[11px] text-[15px] font-semibold" style:background={m.tint} style:color={m.ink}>
-							{t.name}
+							{t.name}{#if t.aux}<span class="font-normal">{` · ${t.aux}`}</span>{/if}
 						</h3>
 						<div class="flex flex-col gap-[7px] px-4 pt-3 pb-4">
 							{#each t.rows as r, i (i)}

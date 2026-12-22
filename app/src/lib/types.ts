@@ -19,6 +19,8 @@ export type TenseSet = 'simple' | 'compose';
 export interface TenseTable {
 	key: string;
 	name: string;
+	/** Which auxiliary, for verbs that take both: "être (intransitif)". */
+	aux?: string;
 	rows: { p: string; f: string | null }[];
 }
 

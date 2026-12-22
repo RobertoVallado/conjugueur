@@ -127,6 +127,35 @@ describe('pronouns, persons and verb facts', () => {
 		expect(card('aller', 'active', 'compose')['Infinitif passé']).toBe('être allé(e)');
 		expect(card('lire', 'passive', 'compose')['Infinitif passé']).toBe('avoir été lu(e)');
 	});
+	it('gives avoir/être verbs both compound sets, être (intransitif) and avoir (transitif)', () => {
+		const passeCompose = (inf: string) =>
+			conjugate(ds.doc(inf)!, aux, 'active', 'compose')[0].tenses
+				.filter((t) => t.name === 'Passé composé')
+				.map((t) => [t.aux, t.rows[0].f]);
+		expect(passeCompose('sortir')).toEqual([
+			['être (intransitif)', 'suis sorti(e)'],
+			['avoir (transitif)', 'ai sorti']
+		]);
+		expect(passeCompose('monter')).toEqual([
+			['être (intransitif)', 'suis monté(e)'],
+			['avoir (transitif)', 'ai monté']
+		]);
+		// single-auxiliary verbs keep one unlabelled set
+		expect(passeCompose('aller')).toEqual([[undefined, 'suis allé(e)']]);
+		expect(passeCompose('lire')).toEqual([[undefined, 'ai lu']]);
+		// the simple tenses are not doubled
+		expect(conjugate(ds.doc('sortir')!, aux, 'active', 'simple')[0].tenses.filter((t) => t.name === 'Présent')).toHaveLength(1);
+
+		const card = Object.fromEntries(nominalForms(ds.doc('sortir')!, 'active', 'compose').map((r) => [r.p, r.f]));
+		expect(card).toEqual({
+			'Infinitif passé · être (intransitif)': 'être sorti(e)',
+			'Participe passé composé · être (intransitif)': 'étant sorti(e)',
+			'Gérondif passé · être (intransitif)': 'en étant sorti(e)',
+			'Infinitif passé · avoir (transitif)': 'avoir sorti',
+			'Participe passé composé · avoir (transitif)': 'ayant sorti',
+			'Gérondif passé · avoir (transitif)': 'en ayant sorti'
+		});
+	});
 });
 
 describe('verb groups', () => {

@@ -82,8 +82,12 @@ function elides(form: string, infinitive: string): boolean {
 	return /^h/i.test(form) && !H_ASPIRE.has(infinitive);
 }
 
-/** Which auxiliary builds the active compound tenses. avoir/être verbs use avoir until D2 is settled. */
-export const auxOf = (doc: VerbDoc) => (doc.auxiliary === 'être' ? 'être' : 'avoir');
+type Aux = 'avoir' | 'être';
+/** The auxiliaries of the active compound tenses: avoir/être verbs get both (je suis sorti, j'ai sorti le chien). */
+const auxesOf = (doc: VerbDoc): Aux[] =>
+	doc.auxiliary === 'avoir/être' ? ['être', 'avoir'] : [doc.auxiliary === 'être' ? 'être' : 'avoir'];
+/** How a verb with both auxiliaries labels each set. */
+const AUX_USE: Record<Aux, string> = { être: 'être (intransitif)', avoir: 'avoir (transitif)' };
 
 /** Passive needs a past participle; être verbs (aller, venir…) are intransitive. See D1. */
 export const hasPassive = (doc: VerbDoc) => !!doc.participles.past?.ms && doc.auxiliary !== 'être';
@@ -98,7 +102,7 @@ function agreed(doc: VerbDoc, plural: boolean): string | null {
 
 const isPlural = (p: number) => p >= 3;
 
-function formsFor(doc: VerbDoc, aux: AuxDocs, mood: string, tense: string, voice: Voice, set: TenseSet): Forms {
+function formsFor(doc: VerbDoc, aux: AuxDocs, mood: string, tense: string, voice: Voice, set: TenseSet, activeAux: Aux): Forms {
 	const simple = doc.tenses[mood]?.[tense] ?? null;
 	// Persons the verb has at all (impersonal verbs: 3s only). A missing tense
 	// (defective verbs) falls back to the indicative present.
@@ -107,7 +111,6 @@ function formsFor(doc: VerbDoc, aux: AuxDocs, mood: string, tense: string, voice
 
 	if (voice === 'active' && set === 'simple') return simple ?? ALL.map(() => null);
 
-	const activeAux = auxOf(doc);
 	return ALL.map((p) => {
 		if (mask[p] == null) return null;
 		if (voice === 'active') {
@@ -125,6 +128,9 @@ function formsFor(doc: VerbDoc, aux: AuxDocs, mood: string, tense: string, voice
 }
 
 export function conjugate(doc: VerbDoc, aux: AuxDocs, voice: Voice, set: TenseSet): MoodBlock[] {
+	// Only the active compound tenses depend on the verb's own auxiliary.
+	const auxes = voice === 'active' && set === 'compose' ? auxesOf(doc) : auxesOf(doc).slice(0, 1);
+	const both = auxes.length > 1;
 	return MOODS.map((m) => ({
 		id: m.key,
 		name: m.name,
@@ -133,19 +139,22 @@ export function conjugate(doc: VerbDoc, aux: AuxDocs, voice: Voice, set: TenseSe
 		tint: m.tint,
 		tenses: m.tenses
 			.filter(([t]) => m.key in doc.tenses && t in doc.tenses[m.key])
-			.map(([t, simpleName, compoundName]): TenseTable => {
-				const forms = formsFor(doc, aux, m.key, t, voice, set);
-				return {
-					key: `${m.key}.${t}`,
-					name: set === 'simple' ? simpleName : compoundName,
-					rows: (PERSONS[m.key] ?? ALL).map((i) => {
-						let p = PRON[m.key][i];
-						const f = forms[i];
-						if (/je$/.test(p) && f && elides(f, doc.infinitive)) p = p.replace(/je$/, 'j’');
-						return { p, f };
-					})
-				};
-			})
+			.flatMap(([t, simpleName, compoundName]) =>
+				auxes.map((a): TenseTable => {
+					const forms = formsFor(doc, aux, m.key, t, voice, set, a);
+					return {
+						key: both ? `${m.key}.${t}.${a}` : `${m.key}.${t}`,
+						name: set === 'simple' ? simpleName : compoundName,
+						...(both && { aux: AUX_USE[a] }),
+						rows: (PERSONS[m.key] ?? ALL).map((i) => {
+							let p = PRON[m.key][i];
+							const f = forms[i];
+							if (/je$/.test(p) && f && elides(f, doc.infinitive)) p = p.replace(/je$/, 'j’');
+							return { p, f };
+						})
+					};
+				})
+			)
 			// Defective verbs: hide a tense with no form at all (absoudre has no passé
 			// simple, but its passé antérieur still shows in the compound view).
 			.filter((t) => t.rows.some((r) => r.f))
@@ -158,8 +167,17 @@ export function nominalForms(doc: VerbDoc, voice: Voice, set: TenseSet): { p: st
 	const pp = doc.participles.past;
 	const ms = pp?.ms ?? null;
 	const sg = agreed(doc, false);
-	const avoirAux = auxOf(doc) === 'avoir';
-	const compoundPP = avoirAux ? ms : sg;
+	const auxes = auxesOf(doc);
+	const compound = auxes.flatMap((a): [string, string | null][] => {
+		const pp = a === 'avoir' ? ms : sg;
+		const ing = a === 'avoir' ? 'ayant' : 'étant';
+		const tag = auxes.length > 1 ? ` · ${AUX_USE[a]}` : '';
+		return [
+			[`Infinitif passé${tag}`, pp && `${a} ${pp}`],
+			[`Participe passé composé${tag}`, pp && `${ing} ${pp}`],
+			[`Gérondif passé${tag}`, pp && `en ${ing} ${pp}`]
+		];
+	});
 	const rows: [string, string | null][] =
 		voice === 'active'
 			? set === 'simple'
@@ -169,11 +187,7 @@ export function nominalForms(doc: VerbDoc, voice: Voice, set: TenseSet): { p: st
 						['Participe passé', ms ? [pp?.ms, pp?.fs, pp?.mp, pp?.fp].filter(Boolean).join(', ') : null],
 						['Gérondif présent', ppr && `en ${ppr}`]
 					]
-				: [
-						['Infinitif passé', compoundPP && `${avoirAux ? 'avoir' : 'être'} ${compoundPP}`],
-						['Participe passé composé', compoundPP && `${avoirAux ? 'ayant' : 'étant'} ${compoundPP}`],
-						['Gérondif passé', compoundPP && `en ${avoirAux ? 'ayant' : 'étant'} ${compoundPP}`]
-					]
+				: compound
 			: set === 'simple'
 				? [
 						['Infinitif présent', sg && `être ${sg}`],
