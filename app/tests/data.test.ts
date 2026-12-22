@@ -100,6 +100,17 @@ describe('pronouns, persons and verb facts', () => {
 		expect(mood('habiter', 'indicatif')[0].p).toBe('j’');
 		expect(mood('hurler', 'indicatif')[0].p).toBe('je');
 	});
+	it('knows every h aspiré verb (Wiktionnaire), and still elides before an h muet', () => {
+		for (const v of ['huer', 'hasarder', 'happer', 'handicaper', 'hocher', 'haranguer', 'hiérarchiser', 'houspiller', 'harnacher']) {
+			expect(mood(v, 'indicatif')[0].p, v).toBe('je');
+			expect(mood(v, 'subjonctif')[0].p, v).toBe('que je');
+		}
+		expect(mood('huer', 'indicatif')[0].f).toBe('hue');
+		for (const v of ['habiter', 'hésiter', 'hériter', 'habiller', 'honorer', 'humilier']) {
+			expect(mood(v, 'indicatif')[0].p, v).toBe('j’');
+			expect(mood(v, 'subjonctif')[0].p, v).toBe('que j’');
+		}
+	});
 	it('gives the imperative only tu, nous and vous', () => {
 		expect(mood('finir', 'imperatif').map((r) => `${r.p} ${r.f}`)).toEqual(['(tu) finis', '(nous) finissons', '(vous) finissez']);
 	});

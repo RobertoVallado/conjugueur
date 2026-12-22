@@ -64,12 +64,22 @@ const PRON: Record<string, string[]> = {
 const PERSONS: Record<string, number[]> = { imperatif: [1, 3, 4] };
 const ALL = [0, 1, 2, 3, 4, 5];
 
-// Placeholder until the h aspiré list arrives in plan step 5.
-const H_ASPIRE = /^(haï|hach|halet|hant|harcel|hauss|heurt|hurl|honn|hiss|hériss|henn|hât)/;
+// Verbs with an h aspiré: no elision (je hurle, que je hue). Every other h- verb
+// elides (j'habite, j'hésite). From Wiktionnaire's "Termes en français à h aspiré"
+// for the dataset's 137 h- verbs, plus hiérarchiser (as hiérarchie) and habler (= hâbler).
+// handicaper is listed both ways; it takes the standard h aspiré.
+const H_ASPIRE = new Set([
+	'habler', 'hacher', 'hachurer', 'haler', 'haleter', 'hancher', 'handicaper', 'hannetonner', 'hanter',
+	'happer', 'haranguer', 'harasser', 'harceler', 'harder', 'harnacher', 'harper', 'harponner', 'hasarder',
+	'haubaner', 'hausser', 'haver', 'haïr', 'hennir', 'hercher', 'herscher', 'herser', 'heurter', 'hisser',
+	'hiérarchiser', 'hocher', 'hongrer', 'hongroyer', 'honnir', 'hoqueter', 'hotter', 'houblonner', 'houer',
+	'houillifier', 'houpper', 'hourder', 'houspiller', 'housser', 'houssiner', 'hucher', 'huer', 'hululer',
+	'humer', 'hurler', 'hâler', 'hâter', 'héler', 'hérisser', 'hérissonner'
+]);
 
 function elides(form: string, infinitive: string): boolean {
-	if (/^[aeiouyàâäéèêëîïôöùûü]/i.test(form)) return true;
-	return /^h/i.test(form) && !H_ASPIRE.test(infinitive);
+	if (/^[aeiouyàâäéèêëîïôöùûüœæ]/i.test(form)) return true;
+	return /^h/i.test(form) && !H_ASPIRE.has(infinitive);
 }
 
 /** Which auxiliary builds the active compound tenses. avoir/être verbs use avoir until D2 is settled. */
